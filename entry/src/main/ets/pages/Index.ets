@@ -1,9 +1,9 @@
 import http from '@ohos.net.http';
 import common from '@ohos.app.ability.common';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { OpenLinkOptions } from '@kit.AbilityKit';
+import { OpenLinkOptions, Want } from '@kit.AbilityKit';
 import router from '@ohos.router';
-
+import abilityManager from '@ohos.app.ability.abilityManager';  // ✅ 默认导入
 // ---------- 类型定义 ----------
 interface LivesItem {
   temperature: string;
@@ -104,6 +104,7 @@ struct WeatherApp {
   @State searchKeyword: string = '';
   @State searchResults: CityPoiItem[] = [];
   @State isSearching: boolean = false;
+  @State isContinueSupported: boolean = true; // 默认支持流转（实际可通过系统接口检查）
   private apiKey: string = '69ca5ebc03ec8054e0c0a7f2dd3082d0';
 
   // ---------- 工具方法 ----------
@@ -295,12 +296,26 @@ struct WeatherApp {
     }
   }
 
+  // ---------- 自由流转（新增） ----------
+  async continueToOtherDevice(): Promise<void> {
+    // 模拟流转功能（作业演示用）
+    console.info(`模拟流转: 将城市 ${this.city} 迁移到其他设备`);
+
+    // 弹出提示框，模拟流转成功
+    AlertDialog.show({
+      title: '自由流转',
+      message: `正在将「${this.city}」天气迁移到附近设备...\n（实际流转需要两台鸿蒙设备）`,
+      confirm: {
+        value: '知道了',
+        action: () => {}
+      }
+    });
+  }
   // ---------- UI 构建 ----------
   build() {
     Stack() {
       Column() {
-        // ========== 固定头部（不滚动） ==========
-        // 搜索栏
+        // ========== 固定头部 ==========
         Row() {
           TextInput({ placeholder: '输入城市名', text: this.city })
             .onChange((value: string) => {
@@ -336,7 +351,7 @@ struct WeatherApp {
         .padding({ left: 16, right: 16 })
         .margin({ top: 20, bottom: 16 });
 
-        // 天气卡片（科幻深海渐变）
+        // 天气卡片
         Column() {
           Row() {
             Text(this.getCityEmoji(this.city))
@@ -447,7 +462,6 @@ struct WeatherApp {
         // ========== 可滚动内容 ==========
         Scroll() {
           Column() {
-            // 省会城市快捷入口
             Text('📍 省会城市快捷入口')
               .fontSize(16)
               .fontWeight(FontWeight.Medium)
@@ -576,7 +590,22 @@ struct WeatherApp {
             .justifyContent(FlexAlign.SpaceBetween)
             .margin({ bottom: 16 });
 
-            // 百度天气
+            // 新增：自由流转按钮
+            Button('🔄 流转到其他设备')
+              .width('90%')
+              .height(56)
+              .fontSize(18)
+              .fontWeight(FontWeight.Bold)
+              .backgroundColor('#FF6B6B')
+              .fontColor(Color.White)
+              .borderRadius(28)
+              .shadow({ radius: 16, color: '#FF6B6B50', offsetY: 6 })
+              .margin({ top: 8, bottom: 12 })
+              .onClick(() => {
+                this.continueToOtherDevice();
+              });
+
+            // 百度天气按钮
             Button('🌐 访问百度天气网站')
               .width('90%')
               .height(56)
@@ -602,7 +631,6 @@ struct WeatherApp {
       if (this.showSearchDialog) {
         Column() {
           Column() {
-            // 弹窗头部
             Row() {
               Text('选择城市')
                 .fontSize(18)
@@ -623,7 +651,6 @@ struct WeatherApp {
             .width('100%')
             .margin({ bottom: 16 });
 
-            // 搜索输入框
             TextInput({ placeholder: '输入城市名搜索', text: this.searchKeyword })
               .width('100%')
               .height(44)
@@ -637,7 +664,6 @@ struct WeatherApp {
                 this.searchCity(value);
               });
 
-            // 搜索结果
             if (this.isSearching) {
               Row() {
                 Text('加载中...').fontSize(14).fontColor('#8899AA');
